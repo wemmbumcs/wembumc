@@ -43,8 +43,9 @@ button:hover{background:#ff5264}
  <div id="toast" class="panel"></div><div id="center"></div>
  <div id="mapbox" class="panel"><canvas id="map" width="160" height="160"></canvas></div>
 </div>
-<script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+
 
 const canvas=document.querySelector('#game');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
@@ -129,7 +130,7 @@ function updateMap(){ctx.clearRect(0,0,160,160);ctx.fillStyle='#172536';ctx.fill
  let p=driving?car.position:player.position;let px=(p.x+260)/520*160,py=(p.z+260)/520*160;ctx.fillStyle='#ff4055';ctx.beginPath();ctx.arc(px,py,4,0,Math.PI*2);ctx.fill();}
 let last=performance.now();
 function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-last)/1000,.04);last=now;
- if(!document.querySelector('#start').style.display||document.querySelector('#start').style.display!=='none'){renderer.render(scene,camera);return;}
+ if(document.querySelector('#start').style.display!=='none'){renderer.render(scene,camera);return;}
  const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
  if(driving&&car){let speed=keys.ShiftLeft?25:16;if(keys.KeyW)car.position.addScaledVector(forward,speed*dt);if(keys.KeyS)car.position.addScaledVector(forward,-speed*.65*dt);if(keys.KeyA)car.rotation.y+=1.7*dt;if(keys.KeyD)car.rotation.y-=1.7*dt;car.rotation.y=yaw;car.position.x=THREE.MathUtils.clamp(car.position.x,-245,245);car.position.z=THREE.MathUtils.clamp(car.position.z,-245,245);}
  else {let dir=new THREE.Vector3();if(keys.KeyW)dir.add(forward);if(keys.KeyS)dir.sub(forward);if(keys.KeyD)dir.add(right);if(keys.KeyA)dir.sub(right);if(dir.lengthSq())dir.normalize().multiplyScalar((keys.ShiftLeft?11:6)*dt);player.position.add(dir);
