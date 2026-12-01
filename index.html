@@ -1,69 +1,148 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>404 Not Found</title>
-    <style>
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            background-color: #f8f9fa;
-            color: #333;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            height: 100vh;
-            text-align: center;
-            padding: 20px;
-        }
-        .container {
-            max-width: 500px;
-        }
-        h1 {
-            font-size: 8rem;
-            font-weight: 800;
-            color: #e53e3e;
-            line-height: 1;
-            margin-bottom: 10px;
-        }
-        h2 {
-            font-size: 2rem;
-            margin-bottom: 15px;
-            color: #2d3748;
-        }
-        p {
-            font-size: 1.1rem;
-            color: #718096;
-            margin-bottom: 30px;
-            line-height: 1.6;
-        }
-        .btn {
-            display: inline-block;
-            background-color: #3182ce;
-            color: white;
-            padding: 12px 24px;
-            text-decoration: none;
-            border-radius: 6px;
-            font-weight: 600;
-            transition: background-color 0.2s ease;
-        }
-        .btn:hover {
-            background-color: #2b6cb0;
-        }
-    </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BLOOD CITY — San Verano Demo</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#08111c;color:#fff;font-family:Arial,sans-serif}
+#game{display:block;width:100%;height:100%}
+#hud{position:fixed;inset:0;pointer-events:none}
+.panel{background:linear-gradient(135deg,rgba(8,15,25,.88),rgba(22,28,39,.68));border:1px solid rgba(255,255,255,.18);box-shadow:0 8px 30px #0007;backdrop-filter:blur(8px);border-radius:10px}
+#brand{position:absolute;top:18px;left:20px;padding:12px 16px}
+#brand b{font-size:22px;letter-spacing:4px;color:#ff354b}
+#brand small{display:block;color:#b8c2ce;letter-spacing:2px;margin-top:4px}
+#stats{position:absolute;top:18px;right:20px;padding:10px 14px;text-align:right;line-height:1.6}
+#help{position:absolute;left:20px;bottom:20px;padding:12px 15px;color:#dbe4ee;font-size:13px;line-height:1.7}
+#help strong{color:#ff5264}
+#toast{position:absolute;top:100px;left:50%;transform:translateX(-50%);padding:10px 16px;opacity:0;transition:opacity .2s}
+#mapbox{position:absolute;right:20px;bottom:20px;width:170px;height:170px;padding:5px}
+#map{width:100%;height:100%;border-radius:7px;background:#101c2b}
+#center{position:absolute;left:50%;top:50%;width:5px;height:5px;border-radius:50%;background:#fff;box-shadow:0 0 8px #fff;transform:translate(-50%,-50%)}
+#start{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#24364b 0%,#07101b 75%);z-index:5}
+#card{width:min(540px,90vw);padding:32px;text-align:center}
+#card h1{font-size:clamp(36px,7vw,64px);letter-spacing:7px;color:#ff354b;margin:0}
+#card p{color:#c8d1dc;line-height:1.6}
+button{pointer-events:auto;background:#e52f45;color:white;border:0;border-radius:6px;padding:13px 24px;font-weight:bold;letter-spacing:1px;cursor:pointer}
+button:hover{background:#ff5264}
+#sub{font-size:12px;color:#8292a5}
+</style>
 </head>
 <body>
+<canvas id="game"></canvas>
+<div id="start"><div id="card" class="panel">
+<h1>BLOOD CITY</h1><p>SAN VERANO — OPEN WORLD DEMO</p>
+<p>Explore the city, cruise the coast and switch between Marcus Reed and Sofia Vega.</p>
+<button id="play">ENTER SAN VERANO</button>
+<p id="sub">PC DEMO · WASD MOVE · MOUSE LOOK · E ENTER/EXIT CAR</p>
+</div></div>
+<div id="hud">
+ <div id="brand" class="panel"><b>BLOOD CITY</b><small>SAN VERANO</small></div>
+ <div id="stats" class="panel"><div id="clock">DAY 12:00</div><div id="who">MARCUS REED</div><div id="mode">ON FOOT</div></div>
+ <div id="help" class="panel"><strong>CONTROLS</strong><br>W A S D — Move / Drive<br>SHIFT — Run · SPACE — Jump<br>MOUSE — Camera · Q — Switch character<br>E — Enter / Exit car · L — Day/Night<br>K — Save · J — Load</div>
+ <div id="toast" class="panel"></div><div id="center"></div>
+ <div id="mapbox" class="panel"><canvas id="map" width="160" height="160"></canvas></div>
+</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
-    <div class="container">
-        <h1>404</h1>
-        <h2>Oops! Page Not Found</h2>
-        <p>The page you are looking for might have been removed, had its name changed, or is temporarily unavailable.</p>
-    </div>
-
+const canvas=document.querySelector('#game');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.15;
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x87b8d6); scene.fog=new THREE.Fog(0x87b8d6,90,360);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,700);
+const hemi=new THREE.HemisphereLight(0xc6e4ff,0x5b4937,2.0);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xffe1b5,3.1);sun.position.set(-90,130,70);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-180;sun.shadow.camera.right=180;sun.shadow.camera.top=180;sun.shadow.camera.bottom=-180;scene.add(sun);
+const mat=(color,roughness=.8,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
+const groundMat=mat(0x667b62),roadMat=mat(0x252b33),sideMat=mat(0x9a9a8c),sandMat=mat(0xd8c18e),waterMat=new THREE.MeshStandardMaterial({color:0x1686a8,roughness:.22,metalness:.25});
+function box(parent,x,y,z,sx,sy,sz,m){const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(520,520),groundMat);floor.rotation.x=-Math.PI/2;floor.position.y=-.12;floor.receiveShadow=true;scene.add(floor);
+// Coastal layout: ocean on east (+X), beach between city and ocean.
+const sand=new THREE.Mesh(new THREE.PlaneGeometry(105,520),sandMat);sand.rotation.x=-Math.PI/2;sand.position.set(155,.0,0);sand.receiveShadow=true;scene.add(sand);
+const sea=new THREE.Mesh(new THREE.PlaneGeometry(260,520),waterMat);sea.rotation.x=-Math.PI/2;sea.position.set(337,-.18,0);scene.add(sea);
+const road=box(scene,0,.015,0,520,.08,18,roadMat);
+for(let z=-245;z<250;z+=12){box(scene,0,.07,z,3,.025,.18,mat(0xe9e0b7));}
+for(let x=-220;x<=100;x+=65){box(scene,x,.03,0,15,.06,520,roadMat);for(let z=-245;z<250;z+=12)box(scene,x,.075,z,3,.025,.18,mat(0xe9e0b7));}
+for(let x=-220;x<120;x+=65){for(let z=-220;z<230;z+=65){
+  if(Math.random()<.12)continue;
+  const w=22+Math.random()*18,d=22+Math.random()*18,h=12+Math.random()*48;
+  const colors=[0x9aa9b4,0x657c8e,0xd2c5b2,0x9c8d83,0x526b79,0xb6b9b5];
+  const b=box(scene,x+(Math.random()-.5)*17,h/2,z+(Math.random()-.5)*17,w,h,d,mat(colors[Math.floor(Math.random()*colors.length)]));
+  // window strips
+  const win=mat(0x9bd2df,.3,.25);
+  for(let yy=4;yy<h-2;yy+=4){box(scene,b.position.x,yy,z+d/2+.02,w*.78,.65,.08,win);}
+}}
+}
+// Beachfront road and promenade
+box(scene,105,.06,0,9,.12,500,roadMat);
+for(let z=-230;z<240;z+=22){box(scene,125,.1,z,5,.2,1.2,mat(0xe6dfc9));}
+// palms
+function palm(x,z){const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.28,.48,7,7),mat(0x765139));trunk.position.set(x,3.5,z);trunk.castShadow=true;scene.add(trunk);
+ const leafmat=mat(0x176b48);for(let i=0;i<7;i++){let a=i*Math.PI*2/7;let l=box(scene,x+Math.cos(a)*2.3,7.1+Math.sin(i)*.25,z+Math.sin(a)*2.3, .45,.22,5,leafmat);l.rotation.y=-a;l.rotation.x=-.35;}
+}
+for(let z=-225;z<=225;z+=24){palm(116,z);palm(178,z+8);}
+// beach umbrellas
+for(let i=0;i<22;i++){let x=140+Math.random()*28,z=-210+Math.random()*420;let pole=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,2.2,8),mat(0xeee4d0));pole.position.set(x,1.1,z);scene.add(pole);let top=new THREE.Mesh(new THREE.ConeGeometry(2,1,12),mat(i%2?0xf04b55:0x2785a6));top.position.set(x,2.3,z);scene.add(top);}
+// buildings/landmarks
+function sign(x,z,label,color=0xff4358){const c=document.createElement('canvas');c.width=512;c.height=128;const ctx=c.getContext('2d');ctx.fillStyle='#111a27';ctx.fillRect(0,0,512,128);ctx.fillStyle='#'+color.toString(16).padStart(6,'0');ctx.font='bold 58px Arial';ctx.textAlign='center';ctx.fillText(label,256,82);const tex=new THREE.CanvasTexture(c);const m=new THREE.MeshBasicMaterial({map:tex,transparent:false});const p=new THREE.Mesh(new THREE.PlaneGeometry(22,5),m);p.position.set(x,15,z);scene.add(p)}
+sign(-28,-25,'SAN VERANO');sign(75,-125,'OCEAN DRIVE',0x35bdd0);
+const hotel=box(scene,76,13,-165,28,26,25,mat(0xb7a58c));sign(76,-178,'PALM HOTEL',0xffd36c);
+const casino=box(scene,-115,9,105,30,18,26,mat(0x3c465a));sign(-115,91,'CASINO',0xf2c45b);
+const club=box(scene,12,7,135,26,14,24,mat(0x332d45));sign(12,122,'NOVA CLUB',0xd65cff);
+// simple parking area
+box(scene,-42,.04,70,42,.08,28,mat(0x343a42));
+// character models
+function makePerson(color,accent){const g=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.95,5,10),mat(color));body.position.y=1.25;body.castShadow=true;g.add(body);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.34,16,12),mat(0xd8a27e));head.position.y=2.15;head.castShadow=true;g.add(head);
+ const hair=new THREE.Mesh(new THREE.SphereGeometry(.35,16,10,0,Math.PI*2,0,Math.PI*.55),mat(accent));hair.position.y=2.29;g.add(hair);
+ const legmat=mat(0x202633);for(let s of [-1,1]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.16,.62,4,8),legmat);leg.position.set(s*.22,.42,0);g.add(leg);}
+ return g}
+const marcus=makePerson(0x283b53,0x17191e),sofia=makePerson(0x8a3448,0x27151c);
+let active=0,player=marcus;marcus.position.set(-20,0,35);sofia.position.set(-23,0,35);scene.add(marcus,sofia);
+function makeCar(x,z,color){const g=new THREE.Group();const shell=box(g,0,.8,0,2.2,.8,4.2,mat(color,.35,.35));const cabin=box(g,0,1.45,-.25,1.75,.75,2.05,mat(0x27394a,.25,.4));cabin.position.y=1.48;
+ const glass=mat(0x8fc7d8,.18,.3);box(g,0,1.5,.82,1.55,.52,.05,glass);
+ for(let sx of [-1,1])for(let sz of [-1.35,1.35]){let w=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.22,16),mat(0x101216));w.rotation.z=Math.PI/2;w.position.set(sx*1.08,.42,sz);g.add(w);}
+ g.position.set(x,0,z);g.castShadow=true;scene.add(g);return g}
+const cars=[makeCar(-35,78,0xb52e3e),makeCar(38,-70,0x1d6f9b),makeCar(90,40,0xd6b34f)];
+let driving=false,car=null;
+const keys={};let yaw=0,pitch=.22,locked=false,day=0.5,clock=12;
+const toast=document.querySelector('#toast');function notify(t){toast.textContent=t;toast.style.opacity=1;clearTimeout(notify.timer);notify.timer=setTimeout(()=>toast.style.opacity=0,1900)}
+document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyQ'&&!driving){active=1-active;player=active?sofia:marcus;notify(active?'SOFIA VEGA':'MARCUS REED');}
+ if(e.code==='KeyE'){if(driving){driving=false;player.visible=true;player.position.copy(car.position).add(new THREE.Vector3(2,0,0));notify('Exited vehicle');car=null;}else{let nearest=null,dist=5;for(const c of cars){let d=c.position.distanceTo(player.position);if(d<dist){dist=d;nearest=c;}}if(nearest){car=nearest;driving=true;player.visible=false;notify('Vehicle entered');}}}
+ if(e.code==='KeyL'){day=day<.5?1:0;applyLighting();notify(day?'Night mode':'Day mode');}
+ if(e.code==='KeyK'){localStorage.setItem('bloodcity-save',JSON.stringify({x:player.position.x,z:player.position.z,yaw,active}));notify('Game saved');}
+ if(e.code==='KeyJ'){let s=localStorage.getItem('bloodcity-save');if(s){let d=JSON.parse(s);active=d.active||0;player=active?sofia:marcus;player.position.set(d.x,0,d.z);yaw=d.yaw||0;notify('Game loaded');}else notify('No save found');}
+});
+document.addEventListener('keyup',e=>keys[e.code]=false);
+canvas.addEventListener('click',()=>{if(document.querySelector('#start').style.display==='none')canvas.requestPointerLock();});
+document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===canvas);
+document.addEventListener('mousemove',e=>{if(locked){yaw-=e.movementX*.0025;pitch=Math.max(-.05,Math.min(.8,pitch+e.movementY*.0018));}});
+document.querySelector('#play').onclick=()=>{document.querySelector('#start').style.display='none';canvas.requestPointerLock();};
+function applyLighting(){if(day){scene.background.set(0x081426);scene.fog.color.set(0x081426);hemi.intensity=.48;sun.intensity=.35;}else{scene.background.set(0x87b8d6);scene.fog.color.set(0x87b8d6);hemi.intensity=2;sun.intensity=3.1;}}
+const clockEl=document.querySelector('#clock'),who=document.querySelector('#who'),mode=document.querySelector('#mode');
+const map=document.querySelector('#map'),ctx=map.getContext('2d');
+function updateMap(){ctx.clearRect(0,0,160,160);ctx.fillStyle='#172536';ctx.fillRect(0,0,160,160);ctx.fillStyle='#39414b';ctx.fillRect(0,73,160,14);ctx.fillRect(58,0,12,160);ctx.fillStyle='#b9a47c';ctx.fillRect(112,0,17,160);ctx.fillStyle='#147e9e';ctx.fillRect(137,0,23,160);
+ ctx.fillStyle='#8293a5';for(let x=5;x<112;x+=22)for(let y=5;y<155;y+=22)ctx.fillRect(x,y,12,12);
+ let p=driving?car.position:player.position;let px=(p.x+260)/520*160,py=(p.z+260)/520*160;ctx.fillStyle='#ff4055';ctx.beginPath();ctx.arc(px,py,4,0,Math.PI*2);ctx.fill();}
+let last=performance.now();
+function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-last)/1000,.04);last=now;
+ if(!document.querySelector('#start').style.display||document.querySelector('#start').style.display!=='none'){renderer.render(scene,camera);return;}
+ const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+ if(driving&&car){let speed=keys.ShiftLeft?25:16;if(keys.KeyW)car.position.addScaledVector(forward,speed*dt);if(keys.KeyS)car.position.addScaledVector(forward,-speed*.65*dt);if(keys.KeyA)car.rotation.y+=1.7*dt;if(keys.KeyD)car.rotation.y-=1.7*dt;car.rotation.y=yaw;car.position.x=THREE.MathUtils.clamp(car.position.x,-245,245);car.position.z=THREE.MathUtils.clamp(car.position.z,-245,245);}
+ else {let dir=new THREE.Vector3();if(keys.KeyW)dir.add(forward);if(keys.KeyS)dir.sub(forward);if(keys.KeyD)dir.add(right);if(keys.KeyA)dir.sub(right);if(dir.lengthSq())dir.normalize().multiplyScalar((keys.ShiftLeft?11:6)*dt);player.position.add(dir);
+  if(keys.Space&&player.position.y<=.01)player.userData.vy=6.5;player.userData.vy=(player.userData.vy||0)-18*dt;player.position.y=Math.max(0,player.position.y+player.userData.vy*dt);if(player.position.y===0)player.userData.vy=0;
+  player.rotation.y=yaw+Math.PI;
+ }
+ const target=driving?car.position:player.position;let lookYaw=yaw;let offset=new THREE.Vector3(Math.sin(lookYaw)*8,4.2+pitch*3,Math.cos(lookYaw)*8);camera.position.lerp(new THREE.Vector3(target.x+offset.x,target.y+offset.y,target.z+offset.z),.12);camera.lookAt(target.x,target.y+1.3,target.z);
+ clock=(clock+dt*.18)%24;clockEl.textContent=(day?'NIGHT ':'DAY ')+String(Math.floor(clock)).padStart(2,'0')+':'+String(Math.floor((clock%1)*60)).padStart(2,'0');
+ who.textContent=active?'SOFIA VEGA':'MARCUS REED';mode.textContent=driving?'DRIVING':'ON FOOT';updateMap();
+ renderer.render(scene,camera);
+}
+requestAnimationFrame(animate);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+</script>
 </body>
 </html>
